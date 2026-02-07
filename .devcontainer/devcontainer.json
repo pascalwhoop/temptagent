@@ -3,33 +3,28 @@
   "build": {
     "dockerfile": "Dockerfile",
     "context": "..",
-    "options": [
-      "--platform=linux/amd64"
-    ],
     "args": {
-      "TARGETPLATFORM": "linux/amd64"
+      "TARGETPLATFORM": "linux/arm64"
     }
   },
-  "initializeCommand": "bash .devcontainer/initialize.sh && docker pull --platform=linux/amd64 manjarolinux/base:latest",
+  "initializeCommand": "bash .devcontainer/initialize.sh && docker pull --platform=linux/arm64 manjarolinux/base:latest",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
   "workspaceFolder": "/workspace",
   "remoteUser": "dev",
   "containerUser": "dev",
   "updateRemoteUserUID": true,
   "runArgs": [
-    "--platform=linux/amd64",
+    "--name",
+    "${localWorkspaceFolderBasename}-devcontainer",
     "--init",
     "--cap-add=SYS_PTRACE",
     "--security-opt=seccomp=unconfined",
     "--mount=type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock"
   ],
   "mounts": [
-    "source=${localEnv:HOME}/.config,target=/home/dev/.config,type=bind",
     "source=${localEnv:HOME}/.claude,target=/home/dev/.claude,type=bind",
     "source=${localEnv:HOME}/.codex,target=/home/dev/.codex,type=bind",
     "source=${localEnv:HOME}/.cursor,target=/home/dev/.cursor,type=bind",
-    "source=${localEnv:HOME}/.gitconfig,target=/home/dev/.gitconfig,type=bind",
-    "source=${localEnv:HOME}/.ssh,target=/home/dev/.ssh,type=bind",
     "source=${localEnv:HOME}/.npm,target=/home/dev/.npm,type=bind",
     "source=${localEnv:HOME}/.cache/pip,target=/home/dev/.cache/pip,type=bind",
     "source=${localEnv:HOME}/.cache/uv,target=/home/dev/.cache/uv,type=bind",
@@ -48,7 +43,8 @@
             ]
           }
         },
-        "terminal.integrated.shellIntegration.enabled": false
+        "terminal.integrated.shellIntegration.enabled": false,
+        "terminal.integrated.gpuAcceleration": "off"
       },
       "extensions": [
         "ms-vscode-remote.remote-containers",

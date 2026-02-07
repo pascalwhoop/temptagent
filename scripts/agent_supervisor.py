@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import time
+import signal
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List
@@ -321,6 +322,40 @@ def parse_duration_seconds(duration_str: str) -> int:
     return total
 
 
+class StopFlags:
+    def __init__(self) -> None:
+        self.stop_requested = False
+
+    def request_stop(self, *_args: object) -> None:
+        self.stop_requested = True
+
+
+def should_stop(stop_flags: StopFlags, stop_file: Path | None) -> bool:
+    if stop_flags.stop_requested:
+        return True
+    if stop_file and stop_file.exists():
+        return True
+    return False
+
+
+def wait_if_paused(
+    stop_flags: StopFlags,
+    pause_file: Path | None,
+    stop_file: Path | None,
+    check_interval: float,
+) -> bool:
+    if not pause_file:
+        return False
+    if not pause_file.exists():
+        return False
+    print(f"Paused: {pause_file} exists. Remove it to resume.")
+    while pause_file.exists():
+        if should_stop(stop_flags, stop_file):
+            return True
+        time.sleep(check_interval)
+    return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Agent outer-loop supervisor")
     parser.add_argument("--repo", default=".", help="Repository root")
@@ -345,6 +380,22 @@ def main() -> int:
     )
     parser.add_argument("--dry-run", action="store_true", help="Select next package only")
     parser.add_argument(
+        "--pause-file",
+        default="control/loop/PAUSE",
+        help="Path to pause file. While present, supervisor waits.",
+    )
+    parser.add_argument(
+        "--stop-file",
+        default="control/loop/STOP",
+        help="Path to stop file. When present, supervisor exits after current loop.",
+    )
+    parser.add_argument(
+        "--pause-check-seconds",
+        type=float,
+        default=2.0,
+        help="Seconds between pause/stop checks while waiting.",
+    )
+    parser.add_argument(
         "--test-prompt",
         default=None,
         help="Override package/backlog flow and run this prompt repeatedly",
@@ -362,9 +413,15 @@ def main() -> int:
     sessions_dir = (repo_root / args.sessions_dir).resolve()
     state_path = (repo_root / args.state).resolve()
     runs_dir = (repo_root / args.runs_dir).resolve()
+    pause_file = (repo_root / args.pause_file).resolve() if args.pause_file else None
+    stop_file = (repo_root / args.stop_file).resolve() if args.stop_file else None
 
     runs_dir.mkdir(parents=True, exist_ok=True)
     state_path.parent.mkdir(parents=True, exist_ok=True)
+    if pause_file:
+        pause_file.parent.mkdir(parents=True, exist_ok=True)
+    if stop_file:
+        stop_file.parent.mkdir(parents=True, exist_ok=True)
 
     if not backlog_path.exists():
         print(f"ERROR: backlog file not found: {backlog_path}", file=sys.stderr)
@@ -380,7 +437,16 @@ def main() -> int:
         max_duration_seconds = parse_duration_seconds(args.max_duration)
 
     if args.test_prompt:
+        stop_flags = StopFlags()
+        signal.signal(signal.SIGINT, stop_flags.request_stop)
+        signal.signal(signal.SIGTERM, stop_flags.request_stop)
         for iteration in range(1, args.test_iterations + 1):
+            if should_stop(stop_flags, stop_file):
+                print("Stop requested. Exiting test loop.")
+                break
+            if wait_if_paused(stop_flags, pause_file, stop_file, args.pause_check_seconds):
+                print("Stop requested while paused. Exiting test loop.")
+                break
             run_stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
             run_dir = runs_dir / f"test-iter-{iteration:03d}-{run_stamp}"
             run_dir.mkdir(parents=True, exist_ok=True)
@@ -406,7 +472,17 @@ def main() -> int:
         save_state(state_path, {"attempts": attempts, "runs": run_records})
         return 0
 
+    stop_flags = StopFlags()
+    signal.signal(signal.SIGINT, stop_flags.request_stop)
+    signal.signal(signal.SIGTERM, stop_flags.request_stop)
+
     for iteration in range(1, args.max_iterations + 1):
+        if should_stop(stop_flags, stop_file):
+            print("Stop requested. Supervisor exiting.")
+            break
+        if wait_if_paused(stop_flags, pause_file, stop_file, args.pause_check_seconds):
+            print("Stop requested while paused. Supervisor exiting.")
+            break
         if max_duration_seconds is not None:
             elapsed = time.time() - start_time
             if elapsed >= max_duration_seconds:
@@ -438,6 +514,12 @@ def main() -> int:
             exit_code = run_codex_once(repo_root, run_dir, prompt, args.model, args.sandbox)
         else:
             exit_code = run_claude_once(repo_root, run_dir, prompt, args.model)
+
+        if should_stop(stop_flags, stop_file):
+            print("Stop requested after agent run. Supervisor exiting.")
+            state = {"attempts": attempts, "runs": run_records}
+            save_state(state_path, state)
+            break
 
         lines_after, packages_after = parse_backlog(backlog_path)
         after_map = {p.id: p for p in packages_after}

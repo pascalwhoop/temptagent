@@ -24,12 +24,23 @@ Test mode (ignores backlog/packages):
 python3 scripts/agent_supervisor.py --backend claude --test-iterations 3 --test-prompt "Append the word hello to a file named world in the repo root. Create the file if missing. Do not edit any other files."
 ```
 
+Pause/stop control:
+```bash
+touch control/loop/PAUSE
+# supervisor waits until the pause file is removed
+rm control/loop/PAUSE
+
+touch control/loop/STOP
+# supervisor exits after the current loop finishes
+```
+
 ## How it works
 
 - The supervisor reads `control/backlog.yaml` and runs the next unblocked package.
 - Each run writes logs under `control/loop/runs/` and tracks attempts in `control/loop/state.json`.
 - Claude runs in bypass-permissions mode and writes its state under `.claude/` in this repo.
 - Codex runs with sandbox `workspace-write` by default.
+- Pause/stop paths can be customized with `--pause-file` and `--stop-file`.
 
 ## Dev container
 

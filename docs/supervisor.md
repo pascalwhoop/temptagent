@@ -43,7 +43,18 @@ python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --rep
 
 Test mode (ignores backlog/packages):
 ```bash
-python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --repo /Users/pascal/Code/business/temptagent --backend claude --test-iterations 3 --test-prompt \"Append 'hello' to file world in repo root\"\n+```
+python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --repo /Users/pascal/Code/business/temptagent --backend claude --test-iterations 3 --test-prompt "Append 'hello' to file world in repo root"
+```
+
+Pause/stop control:
+```bash
+touch /Users/pascal/Code/business/temptagent/control/loop/PAUSE
+# supervisor waits until the pause file is removed
+rm /Users/pascal/Code/business/temptagent/control/loop/PAUSE
+
+touch /Users/pascal/Code/business/temptagent/control/loop/STOP
+# supervisor exits after the current loop finishes
+```
 
 Optional model override:
 ```bash
@@ -53,3 +64,4 @@ python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --rep
 ## Notes
 - `--sandbox` applies only to Codex backend.
 - For Claude Code, this script assumes the CLI is installed as `claude` and available in PATH.
+- Pause/stop paths can be customized with `--pause-file` and `--stop-file`.
