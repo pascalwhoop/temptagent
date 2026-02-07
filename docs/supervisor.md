@@ -41,6 +41,10 @@ Run with duration cap:
 python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --repo /Users/pascal/Code/business/temptagent --backend claude --max-duration 2h
 ```
 
+Test mode (ignores backlog/packages):
+```bash
+python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --repo /Users/pascal/Code/business/temptagent --backend claude --test-iterations 3 --test-prompt \"Append 'hello' to file world in repo root\"\n+```
+
 Optional model override:
 ```bash
 python3 /Users/pascal/Code/business/temptagent/scripts/agent_supervisor.py --repo /Users/pascal/Code/business/temptagent --backend claude --model claude-3-5-sonnet-latest

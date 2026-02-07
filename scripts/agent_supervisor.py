@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import json
 import re
+import os
 import subprocess
 import sys
 import time
@@ -247,21 +248,29 @@ def run_claude_once(
     model: str | None,
 ) -> int:
     # Assumes the Anthropic Claude Code CLI is installed as `claude`.
+    claude_home = repo_root / ".claude"
+    claude_home.mkdir(parents=True, exist_ok=True)
     cmd = [
         "claude",
         "-p",
+        "--dangerously-skip-permissions",
+        "--permission-mode",
+        "bypassPermissions",
         prompt,
-        "-C",
-        str(repo_root),
     ]
     if model:
         cmd.extend(["--model", model])
 
+    env = os.environ.copy()
+    env["CLAUDE_HOME"] = str(claude_home)
+
     proc = subprocess.run(
         cmd,
+        cwd=str(repo_root),
         text=True,
         capture_output=True,
         check=False,
+        env=env,
     )
 
     write_text(run_dir / "prompt.txt", prompt + "\n")
@@ -335,6 +344,17 @@ def main() -> int:
         help="Codex sandbox mode",
     )
     parser.add_argument("--dry-run", action="store_true", help="Select next package only")
+    parser.add_argument(
+        "--test-prompt",
+        default=None,
+        help="Override package/backlog flow and run this prompt repeatedly",
+    )
+    parser.add_argument(
+        "--test-iterations",
+        type=int,
+        default=1,
+        help="Iterations to run with --test-prompt (default: 1)",
+    )
     args = parser.parse_args()
 
     repo_root = Path(args.repo).resolve()
@@ -358,6 +378,33 @@ def main() -> int:
     max_duration_seconds = None
     if args.max_duration:
         max_duration_seconds = parse_duration_seconds(args.max_duration)
+
+    if args.test_prompt:
+        for iteration in range(1, args.test_iterations + 1):
+            run_stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+            run_dir = runs_dir / f"test-iter-{iteration:03d}-{run_stamp}"
+            run_dir.mkdir(parents=True, exist_ok=True)
+            prompt = args.test_prompt.strip()
+            print(f"[test {iteration}] running backend={args.backend}")
+            if args.backend == "codex":
+                exit_code = run_codex_once(repo_root, run_dir, prompt, args.model, args.sandbox)
+            else:
+                exit_code = run_claude_once(repo_root, run_dir, prompt, args.model)
+            record = {
+                "iteration": iteration,
+                "package_id": "TEST",
+                "attempt": iteration,
+                "exit_code": exit_code,
+                "status_after": "test",
+                "run_dir": str(run_dir),
+                "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+                "backend": args.backend,
+            }
+            run_records.append(record)
+            state = {"attempts": attempts, "runs": run_records}
+            save_state(state_path, state)
+        save_state(state_path, {"attempts": attempts, "runs": run_records})
+        return 0
 
     for iteration in range(1, args.max_iterations + 1):
         if max_duration_seconds is not None:
