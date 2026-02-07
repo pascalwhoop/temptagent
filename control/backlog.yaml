@@ -1,0 +1,86 @@
+version: 1
+updated_at: 2026-02-07
+project: temptagent-v1
+current_milestone: M0
+
+milestones:
+  - id: M0
+    name: Project Operating System
+    status: in_progress
+  - id: M1
+    name: Orchestration Skeleton
+    status: todo
+  - id: M2
+    name: Harness + Worker
+    status: todo
+  - id: M3
+    name: Judge + Critic Loop
+    status: todo
+  - id: M4
+    name: UI/API + Demo
+    status: todo
+
+packages:
+  - id: PKG-001
+    title: Initialize persistent control-plane files
+    milestone: M0
+    priority: P0
+    status: done
+    deps: []
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-001.md
+
+  - id: PKG-002
+    title: Define machine-readable schemas for package/judge/critic
+    milestone: M0
+    priority: P0
+    status: todo
+    deps: [PKG-001]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-002.md
+
+  - id: PKG-003
+    title: Create Temporal app skeleton and workflow contracts
+    milestone: M1
+    priority: P0
+    status: todo
+    deps: [PKG-002]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-003.md
+
+  - id: PKG-004
+    title: Implement worktree and sandbox activities
+    milestone: M2
+    priority: P0
+    status: todo
+    deps: [PKG-003]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-004.md
+
+  - id: PKG-005
+    title: Implement Codex adapter and deterministic judge loop
+    milestone: M2
+    priority: P0
+    status: todo
+    deps: [PKG-004]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-005.md
+
+  - id: PKG-006
+    title: Implement critic decision policy and evidence routing
+    milestone: M3
+    priority: P0
+    status: todo
+    deps: [PKG-005]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-006.md
+
+  - id: PKG-007
+    title: Build agent outer-loop supervisor
+    milestone: M0
+    priority: P0
+    status: done
+    deps: [PKG-001]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-007.md
+
+  - id: PKG-008
+    title: Add Arch-based devcontainer and reference docs
+    milestone: M0
+    priority: P0
+    status: done
+    deps: [PKG-001]
+    file: /Users/pascal/Code/business/temptagent/control/packages/PKG-008.md

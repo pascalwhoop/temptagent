@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan.schema.json",
+  "title": "Project Plan",
+  "type": "object",
+  "required": ["projectId", "packages"],
+  "properties": {
+    "projectId": { "type": "string" },
+    "packages": {
+      "type": "array",
+      "items": { "$ref": "package.schema.json" }
+    }
+  },
+  "additionalProperties": false
+}

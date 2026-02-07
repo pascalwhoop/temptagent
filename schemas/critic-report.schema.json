@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critic-report.schema.json",
+  "title": "Critic Report",
+  "type": "object",
+  "required": ["packageId", "attempt", "decision", "findings", "timestamp"],
+  "properties": {
+    "packageId": { "type": "string" },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "decision": { "type": "string", "enum": ["pass", "retry", "escalate"] },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "confidence", "evidence", "problem", "betterAlternative"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "problem": { "type": "string" },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["path", "reason"],
+              "properties": {
+                "path": { "type": "string" },
+                "line": { "type": "integer", "minimum": 1 },
+                "reason": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "betterAlternative": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "timestamp": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}
